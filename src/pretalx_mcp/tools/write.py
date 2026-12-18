@@ -88,9 +88,16 @@ def register_write_tools(mcp: FastMCP, client: PretalxClient, settings: Settings
         event_slug = _resolve_event_slug(event, settings)
         code = _clean_code(submission_code)
 
+        # The slots filter "schedule_version" only knows released versions,
+        # so look up the id of the unreleased schedule and filter by that.
+        wip = await client.get(f"/api/events/{event_slug}/schedules/wip/")
+        wip_id = wip.get("id") if isinstance(wip, dict) else None
+        if wip_id is None:
+            msg = "Could not find the unreleased schedule of this event."
+            raise ValueError(msg)
         slots = await client.get_paginated(
             f"/api/events/{event_slug}/slots/",
-            params={"submission": code, "schedule_version": "wip"},
+            params={"submission": code, "schedule": wip_id},
             max_pages=2,
         )
         slot_ids = [item.get("id") for item in slots if item.get("id") is not None]

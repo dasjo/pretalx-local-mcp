@@ -77,6 +77,9 @@ async def test_accept_then_schedule_patches_the_wip_slot(
     accept = respx_mock.post(f"{BASE_URL}/api/events/demo/submissions/NEW123/accept/").mock(
         return_value=httpx.Response(200, json={"code": "NEW123", "state": "accepted"})
     )
+    respx_mock.get(f"{BASE_URL}/api/events/demo/schedules/wip/").mock(
+        return_value=httpx.Response(200, json={"id": 77, "version": None})
+    )
     slots = respx_mock.get(f"{BASE_URL}/api/events/demo/slots/").mock(
         return_value=httpx.Response(200, json={"count": 1, "next": None, "results": [{"id": 5}]})
     )
@@ -94,7 +97,7 @@ async def test_accept_then_schedule_patches_the_wip_slot(
 
     assert accept.called
     assert accepted["submission"]["state"] == "accepted"
-    assert slots.calls.last.request.url.params["schedule_version"] == "wip"
+    assert slots.calls.last.request.url.params["schedule"] == "77"
     assert json.loads(patch.calls.last.request.content) == {
         "room": 2,
         "start": "2027-03-04T13:50:00+01:00",
@@ -108,6 +111,9 @@ async def test_schedule_without_slot_asks_to_accept_first(
     respx_mock: respx.MockRouter,
     write_tools: dict[str, object],
 ) -> None:
+    respx_mock.get(f"{BASE_URL}/api/events/demo/schedules/wip/").mock(
+        return_value=httpx.Response(200, json={"id": 77, "version": None})
+    )
     respx_mock.get(f"{BASE_URL}/api/events/demo/slots/").mock(
         return_value=httpx.Response(200, json={"count": 0, "next": None, "results": []})
     )
